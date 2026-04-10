@@ -196,24 +196,7 @@ def data_preprocess():
 
 if __name__ == "__main__":
     model = CNN(inchannels=1, outchannels=10).to(device)
-    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
-    criterion = nn.CrossEntropyLoss()
-    trainer = Trainer(model, optimizer, criterion)
-
-    train_loader, val_loader, test_loader = data_preprocess()
-    trainer.fit(train_loader, val_loader, num_epochs=200)
-
-    model.load_state_dict(torch.load("best_model.pth"))  # 加载最优模型
     
-    #按时间戳保存到./pth目录下
-    timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    target_path = f"./pth/best_model_{timestamp}.pth"
-    shutil.copy("best_model.pth", target_path)
-
-    test_loss, y_true, y_pred = test(model, test_loader, criterion, device)
-    print(f"\n Test Loss: {test_loss:.4f}")
-    plot_confusion_matrix(y_true, y_pred)
-
     from torchinfo import summary
 
     summary(
@@ -223,3 +206,21 @@ if __name__ == "__main__":
         col_names=["input_size", "output_size", "num_params", "trainable"],
         row_settings=["var_names"]
     )
+
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+    criterion = nn.CrossEntropyLoss()
+    trainer = Trainer(model, optimizer, criterion)
+
+    train_loader, val_loader, test_loader = data_preprocess()
+    trainer.fit(train_loader, val_loader, num_epochs=200)
+
+    model.load_state_dict(torch.load("best_model.pth"))  # 加载最优模型
+
+    #按时间戳保存到./pth目录下
+    timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    target_path = f"./pth/best_model_{timestamp}.pth"
+    shutil.copy("best_model.pth", target_path)
+
+    test_loss, y_true, y_pred = test(model, test_loader, criterion, device)
+    print(f"\n Test Loss: {test_loss:.4f}")
+    plot_confusion_matrix(y_true, y_pred)
