@@ -88,7 +88,7 @@ class CNN(nn.Module):
         blocks.append(ConvBlock(inchannels=inchannels, outchannels=outchannels, kernel_size=3, padding=1)) #14
         
         blocks.append(nn.Flatten(start_dim=2))
-        blocks.append(nn.Linear(in_features=14*14, out_features=outchannels))
+        blocks.append(nn.Linear(in_features=14*14, out_features=1))
         blocks.append(nn.Flatten(start_dim=1))
         self.blocks = nn.Sequential(*blocks)
 
