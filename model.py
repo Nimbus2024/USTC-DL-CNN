@@ -31,6 +31,8 @@ torch.backends.cudnn.benchmark = False
 
 import shutil
 
+import os
+
 # class ConvBlock(nn.Module):
 #     def __init__(self, inchannels = 3, outchannels = 10,kernel_size = 3, padding = 1):
 #         super(ConvBlock, self).__init__()
@@ -68,7 +70,8 @@ class ConvBlock(nn.Module):
                 self.downsample.weight.copy_(torch.eye(outchannels, inchannels).view(outchannels, inchannels, 1, 1))
             self.downsample.weight.requires_grad = False  
 
-        self.pool = nn.MaxPool2d(2, 2)
+        # self.pool = nn.MaxPool2d(2, 2)
+        self.pool = nn.AvgPool2d(2, 2)
 
     def forward(self, x):
         residual = self.downsample(x) if self.downsample is not None else x
@@ -81,14 +84,24 @@ class CNN(nn.Module):
     def __init__(self, inchannels = 3, hidchannels = 16, outchannels = 10):
         super(CNN, self).__init__()
         blocks = []
+        k = 3
+        p = k//2
+        blocks.append(ConvBlock(inchannels=inchannels, outchannels=hidchannels, kernel_size=k, padding=p)) #14
+        blocks.append(ConvBlock(inchannels=hidchannels, outchannels=hidchannels, kernel_size=k, padding=p)) #7
+        blocks.append(ConvBlock(inchannels=hidchannels, outchannels=outchannels, kernel_size=k, padding=p)) #3
+        
+        # blocks.append(ConvBlock(inchannels=inchannels, outchannels=outchannels, kernel_size=3, padding=1)) #14
+
+        # blocks.append(ConvBlock(inchannels=inchannels, outchannels=hidchannels, kernel_size=k, padding=p)) #14
+        # blocks.append(ConvBlock(inchannels=hidchannels, outchannels=outchannels, kernel_size=k, padding=p)) #7
+
         # blocks.append(ConvBlock(inchannels=inchannels, outchannels=hidchannels, kernel_size=3, padding=1)) #14
         # blocks.append(ConvBlock(inchannels=hidchannels, outchannels=hidchannels, kernel_size=3, padding=1)) #7
-        # blocks.append(ConvBlock(inchannels=hidchannels, outchannels=outchannels, kernel_size=3, padding=1)) #3
-        
-        blocks.append(ConvBlock(inchannels=inchannels, outchannels=outchannels, kernel_size=3, padding=1)) #14
+        # blocks.append(ConvBlock(inchannels=hidchannels, outchannels=hidchannels, kernel_size=3, padding=1)) #3
+        # blocks.append(ConvBlock(inchannels=hidchannels, outchannels=outchannels, kernel_size=3, padding=1)) #1
         
         blocks.append(nn.Flatten(start_dim=2))
-        blocks.append(nn.Linear(in_features=14*14, out_features=1))
+        blocks.append(nn.Linear(in_features=3*3, out_features=1))
         blocks.append(nn.Flatten(start_dim=1))
         self.blocks = nn.Sequential(*blocks)
 
@@ -153,7 +166,7 @@ class Trainer():
                 val_loss += loss.item()
             val_loss /= len(val_loader)
 
-        if val_loss > self.best_val_loss*1.01:
+        if val_loss > self.best_val_loss:
             self.patience -= 1
         else:
             self.best_val_loss = val_loss
@@ -217,10 +230,12 @@ if __name__ == "__main__":
     model.load_state_dict(torch.load("best_model.pth"))  # 加载最优模型
 
     #按时间戳保存到./pth目录下
-    timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    # 获取 tensorboard 对应的时间戳（和日志目录完全一致）
+    timestamp = trainer.writer.log_dir.split("/")[-1].replace("run_", "")
     target_path = f"./pth/best_model_{timestamp}.pth"
+    os.makedirs("pth", exist_ok=True)
     shutil.copy("best_model.pth", target_path)
 
-    test_loss, y_true, y_pred = test(model, test_loader, criterion, device)
-    print(f"\n Test Loss: {test_loss:.4f}")
-    plot_confusion_matrix(y_true, y_pred)
+    # test_loss, y_true, y_pred = test(model, test_loader, criterion, device)
+    # print(f"\n Test Loss: {test_loss:.4f}")
+    # plot_confusion_matrix(y_true, y_pred)
